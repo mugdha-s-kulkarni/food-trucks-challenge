@@ -1,0 +1,21 @@
+{
+  "name": "api-tests",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+  "test": "playwright test",
+  "test:designed": "playwright test --project=designed-data",
+  "test:real": "playwright test --project=real-data",
+  "test:known-bugs": "KNOWN_BUGS=1 playwright test --grep @known-bug",
+  "report": "playwright show-report",
+  "typecheck": "tsc --noEmit"
+},
+  "keywords": [],
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

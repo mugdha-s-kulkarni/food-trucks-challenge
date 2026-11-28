@@ -1,0 +1,19 @@
+Applicant,FacilityType,Status,FoodItems,Address,Latitude,Longitude
+Taco Loco,Truck,APPROVED,Tacos,100 MARKET ST,37.7759,-122.4194
+Curry Up Now,Truck,APPROVED,Curry,300 MISSION ST,37.7779,-122.4194
+Burger Barn,Truck,APPROVED,Burgers,400 MISSION ST,37.7789,-122.4194
+Pizza Planet Cart,Push Cart,APPROVED,Pizza,500 HOWARD ST,37.7799,-122.4194
+Sushi Roll,Truck,APPROVED,Sushi,600 HOWARD ST,37.7809,-122.4194
+Far Away Falafel,Truck,APPROVED,Falafel,1 OCEAN AVE,37.8249,-122.4194
+Taco Truck Express,Truck,REQUESTED,Tacos,200 MARKET ST,37.7754,-122.4194
+Expired Eats,Truck,EXPIRED,Snacks,700 MARKET ST,37.7751,-122.4194
+Suspended Snacks,Truck,SUSPEND,Snacks,800 MARKET ST,37.7752,-122.4194
+Taco Loco,Truck,EXPIRED,Tacos,150 MARKET ST,37.9749,-122.4194
+Zero Coords Coffee,Truck,APPROVED,Coffee,MISSING LOCATION,0,0
+,Truck,APPROVED,Mystery,123 NO NAME ST,38.0749,-122.4194
+No Address Noodles,Truck,APPROVED,Noodles,,38.0849,-122.4194
+Café Olé,Truck,APPROVED,Coffee,10 VALENCIA ST,38.1749,-122.4194
+Joe's Hot Dogs,Truck,APPROVED,Hot Dogs,20 VALENCIA ST,38.1759,-122.4194
+Bánh Mì & Co,Truck,APPROVED,Sandwiches,30 VALENCIA ST,38.1769,-122.4194
+North Nachos,Truck,APPROVED,Nachos,1 GEO NORTH ST,37.7100,-122.5000
+East Empanadas,Truck,APPROVED,Empanadas,1 GEO EAST ST,37.7000,-122.4885
