@@ -1,0 +1,65 @@
+name: api-tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 10 * * *' # nightly known-bug run
+  workflow_dispatch:
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the API image
+        run: docker build -t foodtrucksapi .
+
+      - name: Start real-data and designed-data containers
+        run: |
+          docker run -d --name foodtrucks-real -p 5000:5000 foodtrucksapi
+          docker run -d --name foodtrucks-designed -p 5001:5000 \
+            -v "$PWD/tests/api-tests/data/csv:/app/csv" foodtrucksapi
+          for port in 5000 5001; do
+            for i in $(seq 1 60); do
+              curl -sf "http://localhost:$port/swagger/v1/swagger.json" > /dev/null && echo "port $port is up" && break
+              sleep 2
+            done
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install test dependencies
+        working-directory: tests/api-tests
+        run: npm ci
+
+      - name: Type check
+        working-directory: tests/api-tests
+        run: npm run typecheck
+
+      - name: Run tests (known bugs excluded)
+        if: github.event_name != 'schedule'
+        working-directory: tests/api-tests
+        run: npx playwright test
+
+      - name: Run known-bug tests (expected to fail until fixed)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        working-directory: tests/api-tests
+        continue-on-error: true
+        run: KNOWN_BUGS=1 npx playwright test --grep @known-bug
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: tests/api-tests/playwright-report
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs foodtrucks-real; docker logs foodtrucks-designed

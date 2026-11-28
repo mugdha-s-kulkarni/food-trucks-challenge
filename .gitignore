@@ -5,3 +5,7 @@ obj/
 
 # Sqlite Databases
 *.db
+# API test artifacts
+tests/api-tests/node_modules/
+tests/api-tests/playwright-report/
+tests/api-tests/test-results/
