@@ -24,10 +24,20 @@ jobs:
           docker run -d --name foodtrucks-designed -p 5001:5000 \
             -v "$PWD/tests/api-tests/data/csv:/app/csv" foodtrucksapi
           for port in 5000 5001; do
+            ready=false
             for i in $(seq 1 60); do
-              curl -sf "http://localhost:$port/swagger/v1/swagger.json" > /dev/null && echo "port $port is up" && break
+              if curl -sf "http://localhost:$port/swagger/v1/swagger.json" > /dev/null; then
+                echo "port $port is up"
+                ready=true
+                break
+              fi
               sleep 2
             done
+            if [ "$ready" != true ]; then
+              echo "::error::API on port $port did not start within 120 seconds"
+              docker logs foodtrucks-real; docker logs foodtrucks-designed
+              exit 1
+            fi
           done
 
       - uses: actions/setup-node@v4
