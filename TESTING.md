@@ -115,8 +115,8 @@ On a Mac, port 5000 is used by AirPlay Receiver. Turn it off in System Settings,
 
 ## Stability and proof that the tests catch bugs
 
-- **Stability:** [fill in] I ran the whole suite 5 times with 4 parallel workers (`npx playwright test --repeat-each=5 --workers=4`): [result].
-- **Catching a real bug:** [fill in] I removed the status filter from `NearestFoodTrucks`, rebuilt the designed container and ran the tests. [Which tests failed, and the message.] Then I put the code back.
+- **Stability:** The normal run is 44 passed in about 1 second. I also ran the whole suite 5 times with 4 parallel workers (`npx playwright test --repeat-each=5 --workers=4`): 220 of 220 passed in 3.2 seconds, with no flaky tests. That is what I expected, because no test changes data and each environment's data is fixed when the container starts.
+- **Catching a real bug:** To check the tests would actually catch a regression, I commented out the status filter in `NearestFoodTrucks`, rebuilt the designed container and ran the nearest tests. 6 of 10 failed, exactly the ones I predicted beforehand: the nearest-five test (closer REQUESTED, EXPIRED and SUSPEND trucks jumped to the top), "closer trucks that are not approved are excluded", the three status tests (each returned five mixed trucks instead of only that status) and "unknown status returns an empty list". The 4 that kept passing (the limit of five, sorting by distance, and the two bad-input tests) don't depend on the status filter, so that is correct too. Then I put the code back and rebuilt.
 
 ## What I didn't cover, and why
 
@@ -133,8 +133,16 @@ On a Mac, port 5000 is used by AirPlay Receiver. Turn it off in System Settings,
 
 ## How I used AI
 
-[Write this part yourself, honestly. Below is a starting point. Change anything that isn't accurate.]
+I used Claude as an assistant throughout, and I want to be specific about which parts were which.
 
-I used Claude as a coding assistant throughout. It helped me understand the existing code, draft the test files, write the CSV parsing and distance helpers, and set up the CI workflow. It also wrote the small script (`scripts/compare-nearest.mjs`) behind the 76% and 50% numbers, which I ran myself to confirm the result.
+**What I wrote myself:** the project setup (`package.json`, `tsconfig.json`), `playwright.config.ts`, the designed dataset of 18 trucks, and all six spec files. For these I worked through a step-by-step guide from Claude, typing the code myself and making sure I understood each line before moving on.
 
-The decisions were mine: what to test first and why, using a designed dataset alongside the real data, treating known bugs as failing tests instead of locking them in, and the severity of each finding. I reproduced each bug by hand in Swagger, ran the suite against the real Docker image, and broke the app on purpose to make sure the tests caught it. [Add one concrete thing you changed or rejected from what the AI suggested.]
+**What Claude wrote and I reviewed and ran:** the API client and helpers (`support/api.ts`), the CSV oracle (`support/oracle.ts`), and the script behind the 76% and 50% numbers (`scripts/compare-nearest.mjs`), which I ran myself to confirm the result.
+
+**What we did together:** the CI workflow, this document and FINDINGS.md.
+
+**One decision I made over what the AI gave me:** the first thing Claude produced was a complete solution in C#. I set it aside and rebuilt the suite myself in TypeScript, step by step, because I needed to understand and own every line before submitting it, and TypeScript with Playwright is the stack I would actually use day to day.
+
+**The judgment calls were mine:** what to test first and why, using a designed dataset alongside the real data, keeping known bugs as failing tests instead of locking them in as "expected", and the severity of each finding.
+
+**How I checked the work:** I reproduced all nine bugs by hand with curl against the running containers, ran the suite against Rad AI's own Docker image, ran it 5 times in parallel to check it was stable, and broke the app on purpose to make sure the tests caught it.
