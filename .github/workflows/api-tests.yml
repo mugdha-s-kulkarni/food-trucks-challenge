@@ -1,0 +1,87 @@
+name: api-tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, add-api-tests]
+  schedule:
+    - cron: '0 10 * * *' # nightly: regression suite plus the known-bug run
+  workflow_dispatch:
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the API image
+        run: docker build -t foodtrucksapi .
+
+      - name: Start real-data and designed-data containers
+        run: |
+          docker run -d --name foodtrucks-real -p 5000:5000 foodtrucksapi
+          docker run -d --name foodtrucks-designed -p 5001:5000 \
+            -v "$PWD/tests/api-tests/data/csv:/app/csv" foodtrucksapi
+          for port in 5000 5001; do
+            ready=false
+            for i in $(seq 1 60); do
+              if curl -sf --max-time 5 "http://localhost:$port/swagger/v1/swagger.json" > /dev/null; then
+                echo "port $port is up"
+                ready=true
+                break
+              fi
+              sleep 2
+            done
+            if [ "$ready" != true ]; then
+              echo "::error::API on port $port did not start within 120 seconds"
+              docker logs foodtrucks-real; docker logs foodtrucks-designed
+              exit 1
+            fi
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install test dependencies
+        working-directory: tests/api-tests
+        run: npm ci
+
+      - name: Type check
+        working-directory: tests/api-tests
+        run: npm run typecheck
+
+      - name: Run regression suite (known bugs excluded)
+        working-directory: tests/api-tests
+        run: npx playwright test
+
+      # Upload now, before the known-bug run reuses the same output folders.
+      - name: Upload regression results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-results
+          path: |
+            tests/api-tests/playwright-report
+            tests/api-tests/test-results
+
+      - name: Run known-bug tests (expected to fail until fixed)
+        id: known_bugs
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        working-directory: tests/api-tests
+        continue-on-error: true
+        run: npm run test:known-bugs
+
+      - name: Upload known-bug results
+        if: always() && steps.known_bugs.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: known-bug-results
+          path: |
+            tests/api-tests/playwright-report
+            tests/api-tests/test-results
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs foodtrucks-real; docker logs foodtrucks-designed
