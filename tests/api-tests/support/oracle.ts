@@ -8,6 +8,7 @@ export interface CsvTruck {
   Address: string;
   Status: string;
   FacilityType: string;
+  FoodItems: string;
   Latitude: number;
   Longitude: number;
 }
@@ -51,6 +52,7 @@ export function realTrucks(): CsvTruck[] {
     Address: r[col('Address')],
     Status: r[col('Status')],
     FacilityType: r[col('FacilityType')],
+    FoodItems: r[col('FoodItems')],
     Latitude: Number(r[col('Latitude')]),
     Longitude: Number(r[col('Longitude')]),
   }));

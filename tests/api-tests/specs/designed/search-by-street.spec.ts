@@ -28,6 +28,18 @@ test.describe('searchByStreet', () => {
     expect((await new FoodTrucksApi(request).searchByStreet()).status()).toBe(400);
   });
 
+  for (const street of ['', ' ']) {
+    test(`blank street ${JSON.stringify(street)} is rejected with 400`, async ({ request }) => {
+      expect((await new FoodTrucksApi(request).searchByStreet({ street })).status()).toBe(400);
+    });
+  }
+
+  for (const street of ["' OR 1=1 --", '%', '_']) {
+    test(`injection and wildcard characters do not widen the search: ${street}`, async ({ request }) => {
+      expect(await trucksFrom(await new FoodTrucksApi(request).searchByStreet({ street }))).toEqual([]);
+    });
+  }
+
   test('should be able to exclude inactive permits @known-bug', async ({ request }) => {
     // BUG-005: there is no status filter, so the status parameter is silently ignored.
     const trucks = await trucksFrom(

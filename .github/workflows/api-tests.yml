@@ -3,9 +3,9 @@ name: api-tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, add-api-tests]
   schedule:
-    - cron: '0 10 * * *' # nightly known-bug run
+    - cron: '0 10 * * *' # nightly: regression suite plus the known-bug run
   workflow_dispatch:
 
 jobs:
@@ -26,7 +26,7 @@ jobs:
           for port in 5000 5001; do
             ready=false
             for i in $(seq 1 60); do
-              if curl -sf "http://localhost:$port/swagger/v1/swagger.json" > /dev/null; then
+              if curl -sf --max-time 5 "http://localhost:$port/swagger/v1/swagger.json" > /dev/null; then
                 echo "port $port is up"
                 ready=true
                 break
@@ -52,23 +52,35 @@ jobs:
         working-directory: tests/api-tests
         run: npm run typecheck
 
-      - name: Run tests (known bugs excluded)
-        if: github.event_name != 'schedule'
+      - name: Run regression suite (known bugs excluded)
         working-directory: tests/api-tests
         run: npx playwright test
 
-      - name: Run known-bug tests (expected to fail until fixed)
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        working-directory: tests/api-tests
-        continue-on-error: true
-        run: KNOWN_BUGS=1 npx playwright test --grep @known-bug
-
-      - name: Upload report
+      # Upload now, before the known-bug run reuses the same output folders.
+      - name: Upload regression results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
-          path: tests/api-tests/playwright-report
+          name: regression-results
+          path: |
+            tests/api-tests/playwright-report
+            tests/api-tests/test-results
+
+      - name: Run known-bug tests (expected to fail until fixed)
+        id: known_bugs
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        working-directory: tests/api-tests
+        continue-on-error: true
+        run: npm run test:known-bugs
+
+      - name: Upload known-bug results
+        if: always() && steps.known_bugs.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: known-bug-results
+          path: |
+            tests/api-tests/playwright-report
+            tests/api-tests/test-results
 
       - name: Container logs on failure
         if: failure()

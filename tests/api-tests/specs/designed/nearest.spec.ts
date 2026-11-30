@@ -47,11 +47,39 @@ test.describe('nearestFoodTrucks', () => {
     expect(await trucksFrom(await new FoodTrucksApi(request).nearest({ ...REF, status: 'NOT_A_STATUS' }))).toEqual([]);
   });
 
-  test('non-numeric coordinates are rejected with 400', async ({ request }) => {
+  test('non-numeric latitude is rejected with 400', async ({ request }) => {
     const response = await new FoodTrucksApi(request).nearest({ latitude: 'abc', longitude: -122.4 });
 
     expect(response.status()).toBe(400);
   });
+
+  test('non-numeric longitude is rejected with 400', async ({ request }) => {
+    const response = await new FoodTrucksApi(request).nearest({ latitude: 37.7749, longitude: 'abc' });
+
+    expect(response.status()).toBe(400);
+  });
+
+  test('default status gives the same result as explicit APPROVED', async ({ request }) => {
+    const api = new FoodTrucksApi(request);
+
+    const byDefault = await trucksFrom(await api.nearest(REF));
+    const explicit = await trucksFrom(await api.nearest({ ...REF, status: 'APPROVED' }));
+
+    expect(byDefault).toEqual(explicit);
+  });
+
+  test('a truck at exactly the requested point comes first', async ({ request }) => {
+    const trucks = await trucksFrom(await new FoodTrucksApi(request).nearest({ latitude: 37.7759, longitude: -122.4194 }));
+
+    expect(trucks[0]).toMatchObject({ applicant: 'Taco Loco', address: '100 MARKET ST', status: 'APPROVED' });
+  });
+
+  for (const [missing, params] of [['latitude', { longitude: -122.4194 }], ['longitude', { latitude: 37.7749 }]] as const) {
+    test(`missing ${missing} alone is rejected with 400 @known-bug`, async ({ request }) => {
+      // BUG-001: the missing coordinate silently defaults to 0.
+      expect((await new FoodTrucksApi(request).nearest(params)).status()).toBe(400);
+    });
+  }
 
   test('missing coordinates are rejected with 400 @known-bug', async ({ request }) => {
     // BUG-001: latitude/longitude silently default to 0, so the API answers "nearest to (0, 0)".

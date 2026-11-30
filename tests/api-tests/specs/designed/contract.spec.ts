@@ -28,7 +28,21 @@ test.describe('Response contract', () => {
 
     expect(response.status()).toBe(400);
     expect(response.headers()['content-type']).toContain('application/problem+json');
-    expect(await response.text()).toContain('name');
+    const body = await response.json();
+    expect(body.status).toBe(400);
+    expect(body.title).toEqual(expect.any(String));
+    expect(body.errors).toHaveProperty('name');
+    expect(body.errors.name).toEqual(expect.arrayContaining([expect.any(String)]));
+  });
+
+  test('a POST to a GET-only endpoint is rejected with 405', async ({ request }) => {
+    const response = await request.post(`${BASE}/searchByName`, { data: { name: 'Taco Loco' } });
+
+    expect(response.status()).toBe(405);
+  });
+
+  test('an unknown route returns 404', async ({ request }) => {
+    expect((await request.get(`${BASE}/unknownRoute`)).status()).toBe(404);
   });
 
   test('OpenAPI document lists all three endpoints', async ({ request }) => {

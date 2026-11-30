@@ -31,10 +31,13 @@ export class FoodTrucksApi {
   }
 }
 
-/** Asserts a 200 and returns the body as trucks. On failure the message shows the response body. */
+/** Asserts a 200 JSON list and returns it as trucks. On failure the message shows the response body. */
 export async function trucksFrom(response: APIResponse): Promise<Truck[]> {
   expect(response.status(), await response.text()).toBe(200);
-  return response.json();
+  expect(response.headers()['content-type']).toContain('application/json');
+  const body = await response.json();
+  expect(Array.isArray(body), 'response body should be a list').toBe(true);
+  return body as Truck[];
 }
 
 /** Real distance in km between two points on Earth (haversine formula). */

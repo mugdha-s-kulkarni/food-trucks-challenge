@@ -7,6 +7,7 @@ export default defineConfig({
   timeout: 15_000,
   grepInvert: process.env.KNOWN_BUGS ? undefined : /@known-bug/,
   reporter: [['list'], ['html', { open: 'never' }], ['junit', { outputFile: 'test-results/junit.xml' }]],
+  use: { trace: 'retain-on-failure' }, // keep the request/response trace of a failed test for the HTML report
   projects: [
     {
       name: 'designed-data',

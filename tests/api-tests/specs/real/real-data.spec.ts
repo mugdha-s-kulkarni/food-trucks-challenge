@@ -1,6 +1,19 @@
 import { test, expect } from '@playwright/test';
-import { FoodTrucksApi, trucksFrom } from '../../support/api';
-import { realTrucks, trueNearest } from '../../support/oracle';
+import { FoodTrucksApi, trucksFrom, Truck } from '../../support/api';
+import { realTrucks, trueNearest, CsvTruck } from '../../support/oracle';
+
+/** Compares API results with CSV rows field by field. Order is ignored; duplicates still count. */
+function expectSameRecords(actual: Truck[], expected: CsvTruck[]): void {
+  const fromApi = actual.map((t) => JSON.stringify({
+    applicant: t.applicant, address: t.address, status: t.status, facilityType: t.facilityType,
+    foodItems: t.foodItems, latitude: t.latitude, longitude: t.longitude,
+  })).sort();
+  const fromCsv = expected.map((t) => JSON.stringify({
+    applicant: t.Applicant, address: t.Address, status: t.Status, facilityType: t.FacilityType,
+    foodItems: t.FoodItems, latitude: t.Latitude, longitude: t.Longitude,
+  })).sort();
+  expect(fromApi).toEqual(fromCsv);
+}
 
 // The app here is loaded with the real CSV. The oracle reads the same CSV to compute the right answers.
 const UNION_SQUARE = { latitude: 37.788, longitude: -122.4075 };
@@ -12,7 +25,7 @@ test.describe('Real data', () => {
 
     const trucks = await trucksFrom(await new FoodTrucksApi(request).searchByName({ name: 'brazuca' }));
 
-    expect(trucks).toHaveLength(expected.length);
+    expectSameRecords(trucks, expected);
   });
 
   for (const status of ['APPROVED', 'EXPIRED', 'REQUESTED', 'SUSPEND']) {
@@ -21,7 +34,7 @@ test.describe('Real data', () => {
 
       const trucks = await trucksFrom(await new FoodTrucksApi(request).searchByName({ name: 'catering', status }));
 
-      expect(trucks).toHaveLength(expected.length);
+      expectSameRecords(trucks, expected);
     });
   }
 
@@ -30,7 +43,7 @@ test.describe('Real data', () => {
 
     const trucks = await trucksFrom(await new FoodTrucksApi(request).searchByStreet({ street: 'market st' }));
 
-    expect(trucks).toHaveLength(expected.length);
+    expectSameRecords(trucks, expected);
   });
 
   test('a known record is imported with every field intact', async ({ request }) => {
@@ -39,9 +52,11 @@ test.describe('Real data', () => {
     const [truck] = await trucksFrom(await new FoodTrucksApi(request).searchByName({ name: 'The Geez Freeze' }));
 
     expect(truck).toMatchObject({
+      applicant: source.Applicant,
       address: source.Address,
       status: source.Status,
       facilityType: source.FacilityType,
+      foodItems: source.FoodItems,
       latitude: source.Latitude,
       longitude: source.Longitude,
     });

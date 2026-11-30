@@ -12,7 +12,11 @@ test.describe('searchByName', () => {
     test(`name match ignores case: "${name}"`, async ({ request }) => {
       const trucks = await trucksFrom(await new FoodTrucksApi(request).searchByName({ name }));
 
-      expect(trucks).toHaveLength(2);
+      expect(trucks.map((t) => ({ applicant: t.applicant, address: t.address, status: t.status }))
+        .sort((a, b) => (a.address ?? '').localeCompare(b.address ?? ''))).toEqual([
+        { applicant: 'Taco Loco', address: '100 MARKET ST', status: 'APPROVED' },
+        { applicant: 'Taco Loco', address: '150 MARKET ST', status: 'EXPIRED' },
+      ]);
     });
   }
 
@@ -52,6 +56,16 @@ test.describe('searchByName', () => {
 
   test('missing name is rejected with 400', async ({ request }) => {
     expect((await new FoodTrucksApi(request).searchByName()).status()).toBe(400);
+  });
+
+  for (const name of ['', ' ']) {
+    test(`blank name ${JSON.stringify(name)} is rejected with 400`, async ({ request }) => {
+      expect((await new FoodTrucksApi(request).searchByName({ name })).status()).toBe(400);
+    });
+  }
+
+  test('unknown status returns an empty list', async ({ request }) => {
+    expect(await trucksFrom(await new FoodTrucksApi(request).searchByName({ name: 'Taco Loco', status: 'NOT_A_STATUS' }))).toEqual([]);
   });
 
   test('lowercase status should match, like the name does @known-bug', async ({ request }) => {
