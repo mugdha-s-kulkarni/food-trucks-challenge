@@ -290,6 +290,7 @@ docker rm -f foodtrucks-real foodtrucks-designed
 
 - **Stability:** The normal run is 57 passed in under 1 second. I also ran the whole suite 5 times with 4 parallel workers (`npx playwright test --repeat-each=5 --workers=4`): 285 of 285 passed in 3.5 seconds, with no flaky tests. That is what I expected, because no test changes data and each environment's data is fixed when the container starts.
 - **Catching a real bug:** To check the tests would actually catch a regression, I commented out the status filter in `NearestFoodTrucks`, rebuilt the designed container and ran the nearest tests. 6 of 10 failed, exactly the ones I predicted beforehand: the nearest-five test (closer REQUESTED, EXPIRED and SUSPEND trucks jumped to the top), "closer trucks that are not approved are excluded", the three status tests (each returned five mixed trucks instead of only that status) and "unknown status returns an empty list". The 4 that kept passing (the limit of five, sorting by distance, and the two bad-input tests) don't depend on the status filter, so that is correct too. Then I put the code back and rebuilt.
+- **CI:** the workflow is green on every trigger (pull request, push, nightly schedule and manual run). The latest manual run, which runs both the regression suite and the known-bug tests, is [run 46370762799](https://github.com/mugdha-s-kulkarni/food-trucks-challenge/actions/runs/46370762799). Its regression and known-bug reports are attached to the run as separate downloads.
 
 ## What I didn't cover, and why
 
