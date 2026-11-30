@@ -314,8 +314,6 @@ I used Claude as an assistant throughout, and I want to be specific about which 
 
 **What we did together:** the CI workflow and this document.
 
-**One decision I made over what the AI gave me:** the first thing Claude produced was a complete solution in C#. I set it aside and rebuilt the suite myself in TypeScript, step by step, because I needed to understand and own every line before submitting it, and TypeScript with Playwright is the stack I would actually use day to day.
-
 **The judgment calls were mine:** what to test first and why, using a designed dataset alongside the real data, keeping known bugs as failing tests instead of locking them in as "expected", and the severity of each finding.
 
 **How I checked the work:** I reproduced all nine bugs by hand with curl against the running containers, ran the suite against Rad AI's own Docker image, ran it 5 times in parallel to check it was stable, and broke the app on purpose to make sure the tests caught it.
